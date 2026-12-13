@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { NET_LAYERS, PHASES, ALGOS, BRAND } from '../../common/meta.js'
+import { NET_LAYERS, PHASES, ALGOS, BRAND } from '../../common/meta'
+import type { Rule, Stage } from '../rules'
 
-const props = defineProps({
-  rule: { type: Object, required: true },
-})
+const props = defineProps<{
+  rule: Rule
+}>()
 
 const stages = computed(() => props.rule.stages || [])
 const executor = computed(() => props.rule.executor || 'sole')
@@ -14,7 +15,7 @@ const steps = computed(() => {
   const list = stages.value
   if (!list.length) return []
   if (executor.value === 'parallel') {
-    const groups = []
+    const groups: Stage[][] = []
     for (const st of list) {
       const last = groups[groups.length - 1]
       if (last?.length && last[0].phase === st.phase) last.push(st)
@@ -25,13 +26,13 @@ const steps = computed(() => {
   return list.map((st) => [st])
 })
 
-function netLayerOf(v) {
-  return NET_LAYERS[v] || { label: v == null ? '—' : `net_layer ${v}`, color: BRAND.gray, soft: BRAND.bg }
+function netLayerOf(v: number | string | null | undefined) {
+  return NET_LAYERS[v as string] || { label: v == null ? '—' : `net_layer ${v}`, color: BRAND.gray, soft: BRAND.bg }
 }
-function phaseOf(phase) {
-  return PHASES[phase] || phase || '—'
+function phaseOf(phase: string | null | undefined) {
+  return PHASES[phase as string] || phase || '—'
 }
-function algoOf(algo) {
+function algoOf(algo: string | null | undefined) {
   return algo ? ALGOS[algo] || algo : '—'
 }
 </script>

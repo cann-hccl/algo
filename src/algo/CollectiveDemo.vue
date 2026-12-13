@@ -1,56 +1,57 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { algorithms, algorithmsById, getSteps } from './algorithms/index.js'
-import { OPERATORS, REDUCE_TYPES, INPUT_VALUE, REDUCE_OPS } from './algo-spec.js'
+import { algorithms, algorithmsById, getSteps } from './algorithms/index'
+import { OPERATORS, REDUCE_TYPES, INPUT_VALUE, REDUCE_OPS, type Algorithm, type Edge, type OpId, type ReduceType, type Step, type StepResult } from './algo-spec'
 import FlowViewer from './components/FlowViewer.vue'
 import Icon from './components/Icon.vue'
 
 // 状态
-const op = ref('allreduce') // 算子类型
-const algoId = ref('nhr') // 算法类型
-const reduce = ref('sum') // 归约类型
-const rankSize = ref(8) // rank 数量 [1, 8]
-const stepIndex = ref(0)
-const playing = ref(false)
-let timer = null
+const op = ref<OpId>('allreduce') // 算子类型
+const algoId = ref<string>('nhr') // 算法类型
+const reduce = ref<ReduceType>('sum') // 归约类型
+const rankSize = ref<number>(8) // rank 数量 [1, 8]
+const stepIndex = ref<number>(0)
+const playing = ref<boolean>(false)
+let timer: ReturnType<typeof setInterval> | null = null
 
-const algo = computed(() => algorithmsById[algoId.value])
-const result = computed(() => getSteps(algoId.value, op.value, reduce.value, rankSize.value))
-const steps = computed(() => result.value.steps)
-const current = computed(() => steps.value[stepIndex.value])
-const isReduceOp = computed(() => REDUCE_OPS.includes(op.value))
-const supportedAlgos = computed(() => {
-  const algos = OPERATORS.find(o => o.id === op.value).algos
-  return algorithms.filter(a => algos.includes(a.id))
+const algo = computed<Algorithm>(() => algorithmsById[algoId.value])
+const result = computed<StepResult>(() => getSteps(algoId.value, op.value, reduce.value, rankSize.value))
+const steps = computed<Step[]>(() => result.value.steps)
+const current = computed<Step>(() => steps.value[stepIndex.value])
+const isReduceOp = computed<boolean>(() => REDUCE_OPS.includes(op.value))
+const currentOperator = computed(() => OPERATORS.find((o) => o.id === op.value)!)
+const supportedAlgos = computed<Algorithm[]>(() => {
+  const algos = OPERATORS.find((o) => o.id === op.value)!.algos
+  return algorithms.filter((a) => algos.includes(a.id))
 })
-const stepCount = computed(() => Math.max(0, steps.value.length - 1)) // 不含“初始状态”
+const stepCount = computed<number>(() => Math.max(0, steps.value.length - 1)) // 不含“初始状态”
 
 // 链路按本端维度统计：rank i→j 与 rank j→i 是两条独立链路，各自去重（复用不重复计数）
-function uniqueLinks(edges) {
-  const set = new Set()
+function uniqueLinks(edges: Edge[]): number {
+  const set = new Set<string>()
   for (const e of edges) {
     set.add(`${e.from}->${e.to}`)
   }
   return set.size
 }
-const currentEdges = computed(() => uniqueLinks(current.value?.edges || []))
-const totalEdges = computed(() => uniqueLinks(steps.value.flatMap(st => st.edges)))
+const currentEdges = computed<number>(() => uniqueLinks(current.value?.edges || []))
+const totalEdges = computed<number>(() => uniqueLinks(steps.value.flatMap((st) => st.edges)))
 
 function resetPlayback() {
   stop()
   stepIndex.value = 0
 }
 watch(op, () => {
-  const algos = OPERATORS.find(o => o.id === op.value).algos
+  const algos = OPERATORS.find((o) => o.id === op.value)!.algos
   if (!algos.includes(algoId.value)) algoId.value = algos[0]
 })
 watch(algoId, (id) => {
-  const ops = OPERATORS.filter(o => o.algos.includes(id)).map(o => o.id)
+  const ops = OPERATORS.filter((o) => o.algos.includes(id)).map((o) => o.id)
   if (!ops.includes(op.value)) op.value = ops[0]
 })
 watch([op, algoId, rankSize], resetPlayback)
 
-function go(i) {
+function go(i: number) {
   stepIndex.value = Math.max(0, Math.min(steps.value.length - 1, i))
 }
 function first() { go(0) }
@@ -72,8 +73,8 @@ function stop() {
 }
 onBeforeUnmount(stop)
 
-const phaseLabel = computed(() => {
-  const map = {
+const phaseLabel = computed<string>(() => {
+  const map: Record<string, string> = {
     init: '初始',
     reduce: '归约 Reduce',
     broadcast: '广播 Broadcast',
@@ -81,13 +82,18 @@ const phaseLabel = computed(() => {
     exchange: '交换 Exchange',
     scatter: '分发 Scatter',
   }
-  return map[current.value?.phase] || ''
+  const phase = current.value?.phase
+  return phase ? map[phase] || '' : ''
 })
 
-function fmtRankSize(v) {
-  let n = parseInt(v, 10)
+function fmtRankSize(v: string): number {
+  const n = parseInt(v, 10)
   if (Number.isNaN(n)) return 8
   return Math.max(1, Math.min(8, n))
+}
+
+function onRankInput(e: Event) {
+  rankSize.value = fmtRankSize((e.target as HTMLInputElement).value)
 }
 </script>
 
@@ -161,12 +167,12 @@ function fmtRankSize(v) {
         <label class="control">
           <span class="control-label"><Icon name="rank" :size="14" />Rank 数量</span>
           <input
-            v-model.number="rankSize"
+            :value="rankSize"
             type="number"
             min="1"
             max="8"
             step="1"
-            @input="rankSize = fmtRankSize($event.target.value)"
+            @input="onRankInput"
           />
         </label>
 
@@ -175,7 +181,7 @@ function fmtRankSize(v) {
           <span class="static-value">{{ INPUT_VALUE }}</span>
         </div>
       </div>
-      <p class="op-hint">当前算子：<strong>{{ OPERATORS.find(o => o.id === op).label }}</strong> — {{ OPERATORS.find(o => o.id === op).desc }}</p>
+      <p class="op-hint">当前算子：<strong>{{ currentOperator.label }}</strong> — {{ currentOperator.desc }}</p>
     </section>
 
     <!-- 流程图播放器 -->

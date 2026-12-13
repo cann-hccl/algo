@@ -6,9 +6,10 @@ import {
   buildHierarchical,
   halvingReduceToRoot,
   halvingScatterFromRoot,
-} from '../algo-spec.js'
+} from '../algo-spec'
+import type { Algorithm, BlockGrid, Edge, ReduceType, Step, StepResult } from '../algo-spec'
 
-export const rhd = {
+export const rhd: Algorithm = {
   id: 'rhd',
   name: 'RHD',
   nameEn: 'Recursive Halving-Doubling',
@@ -24,32 +25,32 @@ export const rhd = {
     '通信步数为 ⌈log₂ p⌉，时延低',
     '非 2 的幂时通过“折叠 / 展开”处理',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true }, rhdRSCore, rhdAGCore)
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return buildHierarchical(n, null, { ag: true, gatherInit: true }, rhdRSCore, rhdAGCore)
   },
-  reduce(reduceType, n) {
+  reduce(reduceType: ReduceType, n: number): StepResult {
     return halvingReduceToRoot(reduceType, n)
   },
-  scatter(rt, n) {
+  scatter(_rt: ReduceType, n: number): StepResult {
     return halvingScatterFromRoot(n)
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true, ag: true }, rhdRSCore, rhdAGCore)
   },
 }
 
 // 递归折半归约（蝶形，距离 1→2→4→…）
-export function rhdRSCore(n, m, cur, reduceType, steps) {
+export function rhdRSCore(n: number, m: number, cur: BlockGrid, reduceType: ReduceType, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
-    const seen = new Set()
+    const changed = new Set<number>()
+    const seen = new Set<number>()
     for (let i = 0; i < m; i++) {
       const j = i ^ d
       if (j >= m || seen.has(i) || seen.has(j)) continue
@@ -80,14 +81,14 @@ export function rhdRSCore(n, m, cur, reduceType, steps) {
 }
 
 // 递归倍增收集（蝶形，距离 …→2→1）
-export function rhdAGCore(n, m, cur, steps) {
+export function rhdAGCore(n: number, m: number, cur: BlockGrid, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = K - 1; k >= 0; k--) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
-    const seen = new Set()
+    const changed = new Set<number>()
+    const seen = new Set<number>()
     for (let i = 0; i < m; i++) {
       const j = i ^ d
       if (j >= m || seen.has(i) || seen.has(j)) continue

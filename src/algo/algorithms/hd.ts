@@ -1,7 +1,7 @@
-import { buildHierarchical } from '../algo-spec.js'
-import { rhdRSCore, rhdAGCore } from './rhd.js'
+import { buildHierarchical, type Algorithm, type ReduceType, type StepResult } from '../algo-spec'
+import { rhdRSCore, rhdAGCore } from './rhd'
 
-export const hd = {
+export const hd: Algorithm = {
   id: 'hd',
   name: 'HD',
   nameEn: 'Halving-Doubling',
@@ -17,13 +17,13 @@ export const hd = {
     '通信步数为 ⌈log₂ p⌉，时延低',
     '仅支持 2 的幂规模（非 2 的幂需 RHD 的递归折叠）',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true, noFold: true }, rhdRSCore, rhdAGCore)
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return buildHierarchical(n, null, { ag: true, gatherInit: true, noFold: true }, rhdRSCore, rhdAGCore)
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true, ag: true, noFold: true }, rhdRSCore, rhdAGCore)
   },
 }

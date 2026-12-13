@@ -1,11 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { BRAND, colorOf } from '../algo-spec.js'
+import { BRAND, colorOf } from '../algo-spec'
+import type { Block, Edge, Step } from '../algo-spec'
 
-const props = defineProps({
-  step: { type: Object, required: true },
-  rankSize: { type: Number, required: true },
-})
+const props = defineProps<{
+  step: Step
+  rankSize: number
+}>()
 
 const W = 700
 const H = 410
@@ -33,7 +34,7 @@ function chipW() {
 }
 
 // 第 j 个数据块在芯片内的矩形（单行一字排开）
-function cellRect(pos, j) {
+function cellRect(pos: { x: number; y: number }, j: number) {
   const n = props.rankSize
   const cw = (chipW() - 6) / n
   const x0 = pos.x - chipW() / 2 + 3
@@ -42,7 +43,7 @@ function cellRect(pos, j) {
 }
 
 // 数据块渲染：单来源=纯色；多来源=按来源数横向等分；空块=本 rank 颜色浅色占位
-function blockRects(block, rect, rankIndex) {
+function blockRects(block: Block | null, rect: { x: number; y: number; w: number; h: number }, rankIndex: number) {
   if (block == null) {
     return [{ x: rect.x, y: rect.y, w: rect.w, h: rect.h, color: colorOf(rankIndex), opacity: 0.13 }]
   }
@@ -61,7 +62,7 @@ function blockRects(block, rect, rankIndex) {
 }
 
 // 连线两端落在芯片边界上
-function edge(e) {
+function edge(e: Edge) {
   const a = positions.value[e.from]
   const b = positions.value[e.to]
   const dx = b.x - a.x
@@ -76,13 +77,13 @@ function edge(e) {
   return { x1: a.x + ux * t, y1: a.y + uy * t, x2: b.x - ux * t, y2: b.y - uy * t }
 }
 
-function markerId(e) {
+function markerId(e: Edge) {
   return e.kind === 'reduce' ? 'url(#arrow-red)' : 'url(#arrow-blue)'
 }
-function strokeColor(e) {
+function strokeColor(e: Edge) {
   return e.kind === 'reduce' ? BRAND.red : BRAND.blue
 }
-function strokeWidth(e) {
+function strokeWidth(e: Edge) {
   return e.kind === 'reduce' ? 2.2 : 1.8
 }
 </script>

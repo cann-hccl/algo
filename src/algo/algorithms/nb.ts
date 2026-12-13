@@ -4,9 +4,10 @@ import {
   cloneBlocks,
   snapshotBlocks,
   buildHierarchical,
-} from '../algo-spec.js'
+} from '../algo-spec'
+import type { Algorithm, BlockGrid, Edge, ReduceType, Step, StepResult } from '../algo-spec'
 
-export const nb = {
+export const nb: Algorithm = {
   id: 'nb',
   name: 'NB',
   nameEn: 'Nonuniform Bruck',
@@ -22,25 +23,25 @@ export const nb = {
     '通信步数为 ⌈log₂ p⌉，时延低',
     '非 2 的幂时数据块数量非均匀，仍保持对数步数',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true }, nbRSCore, nbAGCore)
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return buildHierarchical(n, null, { ag: true, gatherInit: true }, nbRSCore, nbAGCore)
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true, ag: true }, nbRSCore, nbAGCore)
   },
 }
 
 // Bruck 归约：发送到 rank+2^k、接收自 rank−2^k（距离 1→2→4→…）
-function nbRSCore(n, m, cur, reduceType, steps) {
+function nbRSCore(n: number, m: number, cur: BlockGrid, reduceType: ReduceType, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     // 有向环中选择归约对象：块编号 b ≡ 接收方 (mod 2^(k+1))（低位 k+1 位对齐），仅比第 k 位会污染其它块。
     const mask = (d << 1) - 1
     for (let i = 0; i < m; i++) {
@@ -67,13 +68,13 @@ function nbRSCore(n, m, cur, reduceType, steps) {
 }
 
 // Bruck 收集：发送到 rank+2^k（距离 1→2→4→…）
-function nbAGCore(n, m, cur, steps) {
+function nbAGCore(n: number, m: number, cur: BlockGrid, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     for (let i = 0; i < m; i++) {
       const sendTo = (i + d) % m
       edges.push({ from: i, to: sendTo, kind: 'send' })

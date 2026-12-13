@@ -14,9 +14,10 @@ import {
   reduceScatterFinal,
   allGatherFinal,
   cloneBlock,
-} from '../algo-spec.js'
+} from '../algo-spec'
+import type { Algorithm, BlockGrid, Edge, ReduceType, Step, StepResult } from '../algo-spec'
 
-export const mesh = {
+export const mesh: Algorithm = {
   id: 'mesh',
   name: 'Mesh',
   nameEn: 'Full Mesh',
@@ -32,29 +33,29 @@ export const mesh = {
     '通信步数最少（O(1)），但需要 p×(p-1) 条链路，资源开销大',
     '适合节点数较少、硬件为 FullMesh 互联的场景',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     const rs = meshReduceScatter(reduceType, n)
     return { steps: numberSteps(rs.steps), final: reduceScatterFinal(reduceType, n) }
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return { steps: numberSteps([allGatherInit(n), ...meshAllGatherSteps(n, selfBlocks(n)).steps]), final: allGatherFinal(n) }
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     const rs = meshReduceScatter(reduceType, n)
     return composeAllReduce(rs.steps, meshAllGatherSteps(n, rs.blocks).steps, reduceType, n)
   },
 }
 
-function meshReduceScatter(reduceType, n) {
-  const steps = [initStep(n, fullBlocks(n))]
-  const edges = []
+function meshReduceScatter(reduceType: ReduceType, n: number): { steps: Step[]; blocks: BlockGrid } {
+  const steps: Step[] = [initStep(n, fullBlocks(n))]
+  const edges: Edge[] = []
   for (let r = 0; r < n; r++) {
     for (let j = 0; j < n; j++) {
       if (j !== r) edges.push({ from: r, to: j, kind: 'reduce' })
     }
   }
   const total = reduceValues(Array(n).fill(INPUT_VALUE), reduceType)
-  const blocks = Array.from({ length: n }, (_, r) => {
+  const blocks: BlockGrid = Array.from({ length: n }, (_, r) => {
     const a = Array.from({ length: n }, () => makeBlock(INPUT_VALUE, [r]))
     a[r] = makeBlock(total, range(n))
     return a
@@ -69,14 +70,14 @@ function meshReduceScatter(reduceType, n) {
   return { steps, blocks }
 }
 
-function meshAllGatherSteps(n, blocks) {
-  const edges = []
+function meshAllGatherSteps(n: number, blocks: BlockGrid): { steps: Step[] } {
+  const edges: Edge[] = []
   for (let r = 0; r < n; r++) {
     for (let j = 0; j < n; j++) {
       if (j !== r) edges.push({ from: r, to: j, kind: 'send' })
     }
   }
-  const after = Array.from({ length: n }, () =>
+  const after: BlockGrid = Array.from({ length: n }, () =>
     Array.from({ length: n }, (_, j) => cloneBlock(blocks[j][j])),
   )
   return {

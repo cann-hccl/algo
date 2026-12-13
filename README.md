@@ -12,7 +12,7 @@
 └── src/
     ├── App.vue         # 双页签壳
     ├── style.css       # 全局样式
-    ├── common/meta.js  # 配色与枚举/标签映射
+    ├── common/meta.ts  # 配色与枚举/标签映射
     ├── algo/           # 页签二：算法演示
     └── selector/       # 页签一：算法选择
 ```
@@ -22,6 +22,7 @@
 ```bash
 npm install
 npm run dev       # http://localhost:5173/
+npm run typecheck # 类型检查（vue-tsc）
 npm run build     # 生产构建到 dist/
 npm run preview   # 预览构建产物
 ```
@@ -30,3 +31,6 @@ npm run preview   # 预览构建产物
 
 基于 GitHub Actions 部署到 GitHub Pages
 
+## License
+
+[Apache License 2.0](./License)

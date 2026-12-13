@@ -1,13 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps({
-  name: { type: String, required: true },
-  size: { type: Number, default: 16 },
+const props = withDefaults(defineProps<{
+  name: string
+  size?: number
+}>(), {
+  size: 16,
 })
 
 // 极简线性图标（stroke 风格）；播放/暂停/快进快退为 fill 风格
-const ICONS = {
+const ICONS: Record<string, string> = {
   'chevron-left': '<path d="M15 5l-7 7 7 7"/>',
   'chevron-right': '<path d="M9 5l7 7-7 7"/>',
   play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>',
@@ -31,7 +33,7 @@ const ICONS = {
   nb: '<circle cx="12" cy="12" r="1.7"/><circle cx="4" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/><path d="M5.7 12h10.6"/>',
 }
 
-const html = computed(() => ICONS[props.name] || '')
+const html = computed<string>(() => ICONS[props.name] || '')
 </script>
 
 <template>

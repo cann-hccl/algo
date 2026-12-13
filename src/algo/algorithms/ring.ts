@@ -12,9 +12,10 @@ import {
   reduceScatterFinal,
   allGatherFinal,
   ringScatterFromRoot,
-} from '../algo-spec.js'
+} from '../algo-spec'
+import type { Algorithm, BlockGrid, Edge, ReduceType, Step, StepResult } from '../algo-spec'
 
-export const ring = {
+export const ring: Algorithm = {
   id: 'ring',
   name: 'Ring',
   nameEn: 'Ring',
@@ -30,30 +31,30 @@ export const ring = {
     '通信步数与规模线性相关（O(p)），规模大时延迟较高',
     '适合节点数较少、数据量较大、网络存在拥塞的场景',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     const rs = ringReduceScatter(reduceType, n)
     return { steps: numberSteps(rs.steps), final: reduceScatterFinal(reduceType, n) }
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return { steps: numberSteps([allGatherInit(n), ...ringAllGatherSteps(n, selfBlocks(n)).steps]), final: allGatherFinal(n) }
   },
-  scatter(rt, n) {
+  scatter(_rt: ReduceType, n: number): StepResult {
     return ringScatterFromRoot(n)
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     const rs = ringReduceScatter(reduceType, n)
     return composeAllReduce(rs.steps, ringAllGatherSteps(n, rs.blocks).steps, reduceType, n)
   },
 }
 
 // 阶段一 ReduceScatter：沿环逐块归约
-function ringReduceScatter(reduceType, n) {
-  const steps = [initStep(n, fullBlocks(n))]
+function ringReduceScatter(reduceType: ReduceType, n: number): { steps: Step[]; blocks: BlockGrid } {
+  const steps: Step[] = [initStep(n, fullBlocks(n))]
   let cur = fullBlocks(n)
   for (let k = 0; k < n - 1; k++) {
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     for (let r = 0; r < n; r++) {
       const to = (r + 1) % n
       if (to === r) continue
@@ -76,13 +77,13 @@ function ringReduceScatter(reduceType, n) {
 }
 
 // 阶段二 AllGather：沿环转发
-function ringAllGatherSteps(n, blocks) {
-  const steps = []
+function ringAllGatherSteps(n: number, blocks: BlockGrid): { steps: Step[] } {
+  const steps: Step[] = []
   let cur = blocks
   for (let k = 0; k < n - 1; k++) {
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     for (let r = 0; r < n; r++) {
       const to = (r + 1) % n
       if (to === r) continue

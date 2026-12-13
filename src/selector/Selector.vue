@@ -1,21 +1,26 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { OPS_ORDERED, deriveOptions, matchRule } from './rules.js'
-import { SOC_LABELS, DTYPE_LABELS, REDUCE_OP_LABELS, OP_EXPANSION_LABELS, OP_LABELS } from '../common/meta.js'
+import { OPS_ORDERED, deriveOptions, matchRule, type DeriveOptions } from './rules'
+import { SOC_LABELS, DTYPE_LABELS, REDUCE_OP_LABELS, OP_EXPANSION_LABELS, OP_LABELS } from '../common/meta'
 import StagePipeline from './components/StagePipeline.vue'
 
-const soc = ref('Ascend950DT')
-const opExpansion = ref('AI_CPU')
-const op = ref('allreduce')
-const dataType = ref('fp32')
-const ranks = ref(16)
-const bytes = ref(16 * 1024 * 1024)
-const reduceOp = ref('sum')
+const soc = ref<string>('Ascend950DT')
+const opExpansion = ref<string>('AI_CPU')
+const op = ref<string>('allreduce')
+const dataType = ref<string>('fp32')
+const ranks = ref<number>(16)
+const bytes = ref<number>(16 * 1024 * 1024)
+const reduceOp = ref<string>('sum')
 
-const options = computed(() => deriveOptions(op.value))
+const options = computed<DeriveOptions>(() => deriveOptions(op.value))
+
+interface Stop {
+  value: number
+  pct: number
+}
 
 // 离散档位，非均匀间距
-function nearestIndex(stops, value) {
+function nearestIndex(stops: Stop[], value: number): number {
   let best = 0
   let bd = Infinity
   stops.forEach((s, i) => {
@@ -29,7 +34,7 @@ function nearestIndex(stops, value) {
 }
 
 // 集群规模档位
-const rankStops = computed(() =>
+const rankStops = computed<Stop[]>(() =>
   [
     { value: 2, pct: 0 },
     { value: 4, pct: 9 },
@@ -39,7 +44,7 @@ const rankStops = computed(() =>
     { value: 64, pct: 100 },
   ].filter((s) => s.value <= options.value.maxRanks),
 )
-const rankIndex = computed({
+const rankIndex = computed<number>({
   get: () => nearestIndex(rankStops.value, ranks.value),
   set: (i) => {
     const stops = rankStops.value
@@ -49,12 +54,12 @@ const rankIndex = computed({
 })
 
 // 数据量档位
-const bytesStops = computed(() => {
+const bytesStops = computed<Stop[]>(() => {
   const max = options.value.maxBytes
   const kb = 1024
   const mb = kb ** 2
   const gb = kb ** 3
-  const list = [
+  const list: Stop[] = [
     { value: 1, pct: 0 },
     { value: kb, pct: 6 },
     { value: mb, pct: 13 },
@@ -67,7 +72,7 @@ const bytesStops = computed(() => {
   list.push({ value: max, pct: 100 })
   return list
 })
-const bytesIndex = computed({
+const bytesIndex = computed<number>({
   get: () => nearestIndex(bytesStops.value, bytes.value),
   set: (i) => {
     const stops = bytesStops.value
@@ -77,8 +82,8 @@ const bytesIndex = computed({
 })
 
 // 轨道/拇指位置
-const rankPct = computed(() => rankStops.value[rankIndex.value]?.pct ?? 0)
-const bytesPct = computed(() => bytesStops.value[bytesIndex.value]?.pct ?? 0)
+const rankPct = computed<number>(() => rankStops.value[rankIndex.value]?.pct ?? 0)
+const bytesPct = computed<number>(() => bytesStops.value[bytesIndex.value]?.pct ?? 0)
 
 const result = computed(() =>
   matchRule(op.value, {
@@ -92,12 +97,12 @@ const result = computed(() =>
 )
 
 // CCU 展开回退到非原生引擎
-const fallback = computed(() => {
+const fallback = computed<boolean>(() => {
   const r = result.value.rule
   return !!r && opExpansion.value.startsWith('CCU_') && r.engine !== opExpansion.value
 })
 
-function fmtBytes(n) {
+function fmtBytes(n: number): string {
   if (!Number.isFinite(n)) return '—'
   if (n === 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -112,10 +117,10 @@ function fmtBytes(n) {
 }
 
 // 失焦/回车提交：解析 → 夹紧 → 吸附
-const rankDraft = ref('16')
+const rankDraft = ref<string>('16')
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
-const BYTE_UNIT_FACTOR = {
+const BYTE_UNIT_FACTOR: Record<string, number> = {
   B: 1,
   KB: 1024,
   MB: 1024 ** 2,
@@ -124,23 +129,23 @@ const BYTE_UNIT_FACTOR = {
 }
 
 // bytes 为规范值，单位取能整除的最大单位
-const byteNum = ref('16')
-const byteUnit = ref('MB')
+const byteNum = ref<string>('16')
+const byteUnit = ref<string>('MB')
 
-const byteUnits = computed(() => BYTE_UNITS.filter((u) => BYTE_UNIT_FACTOR[u] <= options.value.maxBytes))
+const byteUnits = computed<string[]>(() => BYTE_UNITS.filter((u) => BYTE_UNIT_FACTOR[u] <= options.value.maxBytes))
 
 // 宽度随内容自适应（1 字符 ≈ 1ch）
-const rankInputCh = computed(() => Math.max(rankDraft.value.length, 1))
-const byteInputCh = computed(() => Math.max(byteNum.value.length, 1))
+const rankInputCh = computed<number>(() => Math.max(rankDraft.value.length, 1))
+const byteInputCh = computed<number>(() => Math.max(byteNum.value.length, 1))
 
-function naturalByteUnit(v) {
+function naturalByteUnit(v: number): string {
   for (let i = BYTE_UNITS.length - 1; i >= 0; i--) {
     if (v % BYTE_UNIT_FACTOR[BYTE_UNITS[i]] === 0) return BYTE_UNITS[i]
   }
   return 'B'
 }
 
-function fmtByteNum(v, unit) {
+function fmtByteNum(v: number, unit: string): string {
   const n = v / BYTE_UNIT_FACTOR[unit]
   return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')
 }
@@ -161,7 +166,7 @@ function commitRank() {
   rankDraft.value = String(ranks.value)
 }
 
-function setBytes(raw) {
+function setBytes(raw: number) {
   const clamped = Math.min(Math.max(raw, 1), options.value.maxBytes)
   bytes.value = bytesStops.value[nearestIndex(bytesStops.value, clamped)].value
 }
@@ -175,14 +180,18 @@ function commitByteNum() {
   setBytes(n * BYTE_UNIT_FACTOR[byteUnit.value])
 }
 
-function onByteUnitChange(e) {
-  const u = e.target.value
+function onByteUnitChange(e: Event) {
+  const u = (e.target as HTMLSelectElement).value
   const n = parseFloat(byteNum.value)
   if (!Number.isFinite(n)) {
     syncByteFields()
     return
   }
   setBytes(n * BYTE_UNIT_FACTOR[u])
+}
+
+function blurOnEnter(e: KeyboardEvent) {
+  ;(e.target as HTMLElement).blur()
 }
 
 // 拖动后同步草稿
@@ -243,7 +252,7 @@ watch(op, () => {
                   <input v-model.number="rankIndex" type="range" min="0" :max="rankStops.length - 1" step="1" />
                 </span>
                 <span class="slider-val">
-                  <input v-model="rankDraft" class="val-input" type="text" inputmode="numeric" :style="{ width: rankInputCh + 'ch' }" @blur="commitRank" @keyup.enter="$event.target.blur()" />
+                  <input v-model="rankDraft" class="val-input" type="text" inputmode="numeric" :style="{ width: rankInputCh + 'ch' }" @blur="commitRank" @keyup.enter="blurOnEnter" />
                   <span class="val-unit">p</span>
                 </span>
               </span>
@@ -287,7 +296,7 @@ watch(op, () => {
                   <input v-model.number="bytesIndex" type="range" min="0" :max="bytesStops.length - 1" step="1" />
                 </span>
                 <span class="slider-val">
-                  <input v-model="byteNum" class="val-input" type="text" inputmode="decimal" :style="{ width: byteInputCh + 'ch' }" title="数据量数值（按右侧单位，回车或失焦提交并按档位吸附）" @blur="commitByteNum" @keyup.enter="$event.target.blur()" />
+                  <input v-model="byteNum" class="val-input" type="text" inputmode="decimal" :style="{ width: byteInputCh + 'ch' }" title="数据量数值（按右侧单位，回车或失焦提交并按档位吸附）" @blur="commitByteNum" @keyup.enter="blurOnEnter" />
                   <span class="val-unit-box">
                     <select :value="byteUnit" class="val-select" aria-label="数据量单位" @change="onByteUnitChange">
                       <option v-for="u in byteUnits" :key="u" :value="u">{{ u }}</option>

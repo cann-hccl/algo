@@ -1,13 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import Selector from './selector/Selector.vue'
 import CollectiveDemo from './algo/CollectiveDemo.vue'
 
-const tabs = [
+const tabs: { id: string; label: string; en: string }[] = [
   { id: 'selector', label: '算法选择策略', en: 'Algorithm Selector' },
   { id: 'algo', label: '集合通信算法', en: 'Collective Algorithms' },
 ]
-const active = ref('selector')
+const active = ref<string>('selector')
 </script>
 
 <template>

@@ -6,9 +6,10 @@ import {
   buildHierarchical,
   halvingReduceToRoot,
   halvingScatterFromRoot,
-} from '../algo-spec.js'
+} from '../algo-spec'
+import type { Algorithm, BlockGrid, Edge, ReduceType, Step, StepResult } from '../algo-spec'
 
-export const nhr = {
+export const nhr: Algorithm = {
   id: 'nhr',
   name: 'NHR',
   nameEn: 'Nonuniform Hierarchical Ring',
@@ -24,31 +25,31 @@ export const nhr = {
     '通信步数为 ⌈log₂ p⌉，时延低',
     '非 2 的幂时通过“折叠 / 展开”保持最优性能',
   ],
-  reducescatter(reduceType, n) {
+  reducescatter(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true }, nhrRSCore, nhrAGCore)
   },
-  allgather(rt, n) {
+  allgather(_rt: ReduceType, n: number): StepResult {
     return buildHierarchical(n, null, { ag: true, gatherInit: true }, nhrRSCore, nhrAGCore)
   },
-  reduce(reduceType, n) {
+  reduce(reduceType: ReduceType, n: number): StepResult {
     return halvingReduceToRoot(reduceType, n)
   },
-  scatter(rt, n) {
+  scatter(_rt: ReduceType, n: number): StepResult {
     return halvingScatterFromRoot(n)
   },
-  allreduce(reduceType, n) {
+  allreduce(reduceType: ReduceType, n: number): StepResult {
     return buildHierarchical(n, reduceType, { rs: true, ag: true }, nhrRSCore, nhrAGCore)
   },
 }
 
 // 有向层次环归约（距离 1→2→4→…，逆时针发送到 rank−2^k）
-function nhrRSCore(n, m, cur, reduceType, steps) {
+function nhrRSCore(n: number, m: number, cur: BlockGrid, reduceType: ReduceType, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     // 有向环中选择归约对象：块编号 b ≡ 接收方 (mod 2^(k+1))（低位 k+1 位对齐），
     // 而不是只比第 k 位——i−2^k 会借位翻转低位，仅比第 k 位会污染其它块。
     const mask = (d << 1) - 1
@@ -76,13 +77,13 @@ function nhrRSCore(n, m, cur, reduceType, steps) {
 }
 
 // 有向层次环收集（顺时针，距离 …→2→1）
-function nhrAGCore(n, m, cur, steps) {
+function nhrAGCore(n: number, m: number, cur: BlockGrid, steps: Step[]): BlockGrid {
   const K = Math.floor(Math.log2(m))
   for (let k = K - 1; k >= 0; k--) {
     const d = 1 << k
-    const edges = []
+    const edges: Edge[] = []
     const next = cloneBlocks(cur)
-    const changed = new Set()
+    const changed = new Set<number>()
     for (let i = 0; i < m; i++) {
       const sendTo = (i + d) % m
       edges.push({ from: i, to: sendTo, kind: 'send' })

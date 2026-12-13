@@ -1,6 +1,6 @@
-import { pairwiseAlltoAll } from '../algo-spec.js'
+import { pairwiseAlltoAll, type Algorithm, type ReduceType, type StepResult } from '../algo-spec'
 
-export const pairwise = {
+export const pairwise: Algorithm = {
   id: 'pairwise',
   name: 'Pairwise',
   nameEn: 'Pairwise',
@@ -16,7 +16,7 @@ export const pairwise = {
     '通信步数为线性（O(p)），时延相对较高',
     '适合需要规避网络拥塞的 AlltoAll 场景',
   ],
-  alltoall(rt, n) {
+  alltoall(_rt: ReduceType, n: number): StepResult {
     return pairwiseAlltoAll(n)
   },
 }
