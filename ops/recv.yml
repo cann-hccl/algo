@@ -1,0 +1,17 @@
+recv:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 64]
+      bytes: NA
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuRecvSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: recv
+        net_layer: 0/1
+        algo: host
+        template: InsRecvExecutor
+    note: "host 直收"

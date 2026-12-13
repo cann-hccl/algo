@@ -1,0 +1,17 @@
+send:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 64]
+      bytes: NA
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuSendSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: send
+        net_layer: 0/1
+        algo: host
+        template: InsSendExecutor
+    note: "host 直发"

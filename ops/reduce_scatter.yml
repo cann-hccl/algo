@@ -1,0 +1,344 @@
+reduce_scatter:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 32M]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+    note: "单阶段 mesh 聚合"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (32M, 2G]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterSoleMeshChunk
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh_chunk
+        template: InsTempReduceScatterMesh1DMeshChunk
+    note: "Chunk 分块归约散射"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "单环 NHR"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "两级并行（server内 mesh + server间 nhr）"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 32M]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "单环 NHR"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (32M, 2G]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "两级并行（server内 mesh + server间 nhr）"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2G]
+      data_type: [fp64, int64, uint64]
+      reduce_op: [sum, prod, min, max]
+    algo: AicpuReduceScatterSequenceMeshNHRAicpuReduce
+    engine: AICPU_TS
+    executor: sequence
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr_reduce
+        template: InsTempReduceScatterAicpuReduceNHRPcie
+    note: "64bit/prod 串行"
+
+  - rule:
+      op_expansion: CCU_MS
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuMSReduceScatterSoleMesh
+    engine: CCU_MS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1D
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 4M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (4M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuReduceScatterSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+    note: "回退 AICPU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (0, 256K]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (256K, 2M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (2M, 16M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSoleMesh2Die
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: mesh
+        template: CcuTempReduceScatterMeshMem2Mem1D2Die
+    note: "CCU 2Die"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuReduceScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "回退 AICPU 两级并行"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (0, 256K]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (256K, 16M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuReduceScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "回退 AICPU 两级并行"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 256K]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedReduceScatterSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: mesh
+        template: CcuTempReduceScatterMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (256K, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuReduceScatterSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+    note: "回退 AICPU SoleNHR"

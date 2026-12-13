@@ -1,0 +1,49 @@
+alltoall_v:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllVSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0/1
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "全交换(V)"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllVSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAlltoAllVMesh1D
+    note: "CCU 单阶段 mesh(V)"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllVSoleMeshMultiLink
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0/1
+        algo: nhr_multilink
+        template: CcuTempAlltoAllVMesh1D2Die
+    note: "CCU 多链 2die(V)"
