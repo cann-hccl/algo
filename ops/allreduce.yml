@@ -173,7 +173,7 @@ allreduce:
     engine: CCU_MS
     executor: sole
     stages:
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMesh1D
@@ -209,7 +209,7 @@ allreduce:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
@@ -261,7 +261,7 @@ allreduce:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
@@ -277,7 +277,7 @@ allreduce:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
@@ -293,11 +293,11 @@ allreduce:
     engine: CCU_SCHED
     executor: sequence
     stages:
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
-      - phase: all_reduce
+      - phase: allreduce
         net_layer: 1
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
