@@ -1,0 +1,17 @@
+barrier:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 64]
+      bytes: NA
+      data_type: [NA]
+    algo: AicpuBarrierSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: barrier
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempBarrierNhrAicpu
+    note: "NHR 同步"

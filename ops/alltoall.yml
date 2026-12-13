@@ -1,0 +1,129 @@
+alltoall:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMeshSingleChannel
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "单通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (8M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "多通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (0, 32M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMeshSingleChannel
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "单通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (32M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "多通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 64M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMeshSingleChannel
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "单通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (64M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "多通道 mesh 全交换"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAlltoAllMesh1D
+    note: "CCU SoleMesh(大数据量回退 AICPU)"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllSoleMeshMultiLink
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 1
+        algo: nhr_multilink
+        template: CcuTempAllToAllMesh1D2Die
+    note: "CCU MultiLink"

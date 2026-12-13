@@ -1,0 +1,229 @@
+allgather:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+    note: "单阶段 mesh 聚合"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherSoleMeshConcur
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh_concur
+        template: InsTempAllGatherMesh1D1DZAxisDetour
+    note: "Concur 并发 mesh 聚合"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "SoleNHR 单环"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (8M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: allgather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "两级并行（server内 mesh + server间 nhr）"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "SoleNHR 单环"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: allgather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "两级并行（server内 mesh + server间 nhr）"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuAllGatherSoleMeshConcur
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh_concur
+        template: InsTempAllGatherMesh1D1DZAxisDetour
+    note: "回退 AICPU Concur"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (0, 2M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 16]
+      bytes: (2M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+      - phase: allgather
+        net_layer: 1
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (0, 1M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (1M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+      - phase: allgather
+        net_layer: 1
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherSequenceMeshMesh
+    engine: CCU_SCHED
+    executor: sequence
+    stages:
+      - phase: allgather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+      - phase: allgather
+        net_layer: 1
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+    note: "CCU 串行 mesh→mesh"

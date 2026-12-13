@@ -1,0 +1,86 @@
+reduce_scatter_v:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 64M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+      reduce_op: [sum, prod, min, max]
+    algo: AicpuReduceScatterVSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterVMesh1D
+    note: "单阶段 mesh(V)"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (64M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+      reduce_op: [sum, prod, min, max]
+    algo: AicpuReduceScatterVSoleMeshChunk
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh_chunk
+        template: InsTempReduceScatterVMesh1DMeshChunk
+    note: "分块 mesh 归约散射(V)"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+      reduce_op: [sum, prod, min, max]
+    algo: AicpuReduceScatterVSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: mesh
+        template: InsTempReduceScatterVMesh1D
+    note: "始终 SoleMesh(V)，无 Chunk"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: CcuSchedReduceScatterVSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempReduceScatterVMesh1DMem2Mem
+    note: "CCU 单阶段 mesh(V)"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 64]
+      bytes: (8M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceScatterVSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0/1
+        algo: mesh
+        template: InsTempReduceScatterVMesh1D
+    note: "CCU 回退 AICPU SoleMesh(V)"

@@ -1,0 +1,137 @@
+broadcast:
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuBroadcastSoleMeshTwoShot
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: InsTempBroadcastMesh1DTwoShot
+    note: "TwoShot 双阶段广播"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuBroadcastParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: InsTempBroadcastMesh1D
+      - phase: broadcast
+        net_layer: 1
+        algo: nhr
+        template: InsTempBroadcastNHR
+    note: "两级并行广播"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (0, 4M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (4M, 16M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleNHR
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0/1
+        algo: nhr
+        template: CcuTempBroadcastNHR1DMem2Mem
+    note: "CCU SoleNHR"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuBroadcastParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: InsTempBroadcastMesh1D
+      - phase: broadcast
+        net_layer: 1
+        algo: nhr
+        template: InsTempBroadcastNHR
+    note: "回退 AICPU 两级并行"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 4M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1DMem2Mem
+    note: "CCU SoleMesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (4M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleNHR
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0/1
+        algo: nhr
+        template: CcuTempBroadcastNHR1DMem2Mem
+    note: "CCU SoleNHR 单环广播"
