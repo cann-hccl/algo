@@ -201,11 +201,11 @@ reduce:
         net_layer: 1
         algo: nhr_reduce
         template: InsTempReduceScatterAicpuReduceNHRPcie
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D

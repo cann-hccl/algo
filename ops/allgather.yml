@@ -10,7 +10,7 @@ allgather:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
@@ -26,7 +26,7 @@ allgather:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
@@ -42,7 +42,7 @@ allgather:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0/1
         algo: nhr
         template: InsTempAllGatherNHR
@@ -58,11 +58,11 @@ allgather:
     engine: AICPU_TS
     executor: parallel
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
@@ -78,7 +78,7 @@ allgather:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0/1
         algo: nhr
         template: InsTempAllGatherNHR
@@ -94,11 +94,11 @@ allgather:
     engine: AICPU_TS
     executor: parallel
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
@@ -114,7 +114,7 @@ allgather:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
@@ -130,7 +130,7 @@ allgather:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
@@ -146,7 +146,7 @@ allgather:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
@@ -162,11 +162,11 @@ allgather:
     engine: CCU_SCHED
     executor: sequence
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
@@ -182,7 +182,7 @@ allgather:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
@@ -198,11 +198,11 @@ allgather:
     engine: CCU_SCHED
     executor: sequence
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
@@ -218,11 +218,11 @@ allgather:
     engine: CCU_SCHED
     executor: sequence
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem

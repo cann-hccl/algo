@@ -10,7 +10,7 @@ allgather_v:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0/1
         algo: mesh
         template: InsTempAllGatherVMesh1D
@@ -26,7 +26,7 @@ allgather_v:
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherVMesh1DMem2Mem
@@ -42,7 +42,7 @@ allgather_v:
     engine: AICPU_TS
     executor: sole
     stages:
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0/1
         algo: mesh
         template: InsTempAllGatherVMesh1D

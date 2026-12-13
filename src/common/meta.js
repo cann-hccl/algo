@@ -23,11 +23,10 @@ export const NET_LAYERS = {
 export const PHASES = {
   allreduce: 'AllReduce',
   reduce_scatter: 'ReduceScatter',
-  all_gather: 'AllGather',
+  allgather: 'AllGather',
   broadcast: 'Broadcast',
   reduce: 'Reduce',
   scatter: 'Scatter',
-  all_to_all: 'AlltoAll',
   alltoall: 'AlltoAll',
   barrier: 'Barrier',
   send: 'Send',

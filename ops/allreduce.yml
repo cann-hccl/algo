@@ -49,7 +49,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempReduceScatterMesh1DZAxisDetour
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
@@ -108,11 +108,11 @@ allreduce:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
@@ -137,11 +137,11 @@ allreduce:
         net_layer: 1
         algo: nhr_reduce
         template: InsTempReduceScatterAicpuReduceNHRPcie
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
@@ -193,7 +193,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempReduceScatterMesh1DZAxisDetour
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
@@ -245,7 +245,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempReduceScatterMesh1DZAxisDetour
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
@@ -321,11 +321,11 @@ allreduce:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-      - phase: all_gather
+      - phase: allgather
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-      - phase: all_gather
+      - phase: allgather
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
